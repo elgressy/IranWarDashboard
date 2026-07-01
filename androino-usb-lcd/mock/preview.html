@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Androino USB Stats Gadget — Mock Preview</title>
+<style>
+  :root {
+    --bg: #14171c;
+    --panel: #1c2028;
+    --text-dim: #8b95a5;
+    --lcd-bg: #7fae3f;
+    --lcd-bg-dark: #6a9835;
+    --lcd-text: #16240a;
+    --accent: #3fd0c9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: #e6e9ef;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px 60px;
+    gap: 28px;
+  }
+  h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: 0.3px; }
+  .sub { color: var(--text-dim); font-size: 13px; margin-top: -18px; text-align: center; }
+
+  .device {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  /* Arduino board */
+  .board {
+    width: 150px;
+    height: 200px;
+    background: #0f5f4a;
+    border-radius: 8px;
+    position: relative;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45), inset 0 0 0 1px #0a4a3a;
+    padding: 10px;
+  }
+  .board::before {
+    content: "ANDROINO";
+    position: absolute;
+    top: 8px; left: 12px;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: #c9f2e6;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+  .usb-port {
+    position: absolute;
+    left: -14px;
+    top: 20px;
+    width: 16px;
+    height: 24px;
+    background: #b7bcc4;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 2px #8a8f96;
+  }
+  .chip {
+    position: absolute;
+    top: 34px; left: 14px;
+    width: 46px; height: 46px;
+    background: #1a1a1a;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px #333;
+  }
+  .chip::after {
+    content: "";
+    position: absolute; inset: 6px;
+    border: 1px solid #444;
+  }
+  .header-pins {
+    position: absolute;
+    display: flex;
+    gap: 3px;
+  }
+  .header-pins.top { top: 6px; right: 10px; }
+  .header-pins.bottom { bottom: 8px; left: 14px; right: 14px; justify-content: space-between; }
+  .pin {
+    width: 4px; height: 8px;
+    background: #d8c26a;
+    border-radius: 1px;
+  }
+  .led {
+    position: absolute;
+    bottom: 90px; right: 16px;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #ff5555;
+    box-shadow: 0 0 6px 2px rgba(255,85,85,0.7);
+    animation: blink 2s infinite;
+  }
+  @keyframes blink { 0%,45%,55%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+  .wires {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 2px;
+  }
+  .wire { width: 34px; height: 3px; border-radius: 2px; }
+  .wire.red { background: #d64545; }
+  .wire.black { background: #333a44; }
+  .wire.yellow { background: #d6b545; }
+  .wire.blue { background: #4577d6; }
+
+  /* LCD module */
+  .lcd-module {
+    background: #0d1117;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45), inset 0 0 0 1px #262c36;
+    position: relative;
+  }
+  .lcd-module .screw {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #6b7280, #2a2f38);
+  }
+  .screw.tl { top: 8px; left: 8px; }
+  .screw.tr { top: 8px; right: 8px; }
+  .screw.bl { bottom: 8px; left: 8px; }
+  .screw.br { bottom: 8px; right: 8px; }
+
+  .lcd-screen {
+    width: 336px;
+    height: 96px;
+    background: linear-gradient(180deg, var(--lcd-bg), var(--lcd-bg-dark));
+    border-radius: 3px;
+    box-shadow: inset 0 0 12px rgba(0,0,0,0.35), inset 0 0 0 3px #4d7328;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+  }
+  .lcd-line {
+    font-family: "Courier New", monospace;
+    font-weight: 700;
+    font-size: 21px;
+    letter-spacing: 5px;
+    color: var(--lcd-text);
+    white-space: pre;
+    text-shadow: 0 0 1px rgba(22,36,10,0.4);
+    filter: contrast(1.05);
+  }
+
+  .status-row {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #333a44;
+  }
+  .dot.active { background: var(--accent); box-shadow: 0 0 5px var(--accent); }
+
+  /* Serial log */
+  .log-wrap {
+    width: 420px;
+    max-width: 90vw;
+  }
+  .log-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .log {
+    background: #0d1117;
+    border: 1px solid #262c36;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    color: #7fd88f;
+    height: 120px;
+    overflow-y: hidden;
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .log div { opacity: 0.9; white-space: pre; }
+  .log div:first-child { color: #b6f2c1; opacity: 1; }
+
+  .caption {
+    color: var(--text-dim);
+    font-size: 12px;
+    text-align: center;
+    max-width: 480px;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+  <h1>Androino USB Stats Gadget</h1>
+  <div class="sub">Mock preview — Arduino + 16×2 I2C LCD, cycling live host stats over USB serial</div>
+
+  <div class="device">
+    <div class="board">
+      <div class="usb-port"></div>
+      <div class="header-pins top">
+        <div class="pin"></div><div class="pin"></div><div class="pin"></div><div class="pin"></div>
+      </div>
+      <div class="chip"></div>
+      <div class="led"></div>
+      <div class="header-pins bottom">
+        <div class="pin"></div><div class="pin"></div><div class="pin"></div><div class="pin"></div><div class="pin"></div><div class="pin"></div>
+      </div>
+    </div>
+
+    <div class="wires">
+      <div class="wire red"></div>
+      <div class="wire black"></div>
+      <div class="wire yellow"></div>
+      <div class="wire blue"></div>
+    </div>
+
+    <div class="lcd-module">
+      <div class="screw tl"></div><div class="screw tr"></div><div class="screw bl"></div><div class="screw br"></div>
+      <div class="lcd-screen">
+        <div class="lcd-line" id="line1">CPU 00%  32C</div>
+        <div class="lcd-line" id="line2">RAM 0000/16GB</div>
+      </div>
+      <div class="status-row" id="dots">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="log-wrap">
+    <div class="log-label">Serial data sent to Arduino</div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <div class="caption">
+    Host script polls CPU / RAM / disk / network / clock every second and pushes
+    <code>"line1|line2"</code> strings over USB serial. The sketch just renders whatever
+    it receives — three pages auto-cycle every 3s on the host side.
+  </div>
+
+<script>
+const line1 = document.getElementById('line1');
+const line2 = document.getElementById('line2');
+const dots = document.querySelectorAll('#dots .dot');
+const log = document.getElementById('log');
+
+function pad(s, n) { s = String(s); return s.length >= n ? s.slice(0,n) : s + ' '.repeat(n - s.length); }
+
+let cpu = 18, ram = 6.2, disk = 41, netUp = 12, netDown = 340, t = 0;
+
+function fakeStep() {
+  cpu = Math.max(3, Math.min(97, cpu + (Math.random() * 16 - 8)));
+  ram = Math.max(2, Math.min(15.4, ram + (Math.random() * 0.6 - 0.3)));
+  disk = Math.max(38, Math.min(43, disk + (Math.random() * 0.2 - 0.1)));
+  netUp = Math.max(0, netUp + (Math.random() * 40 - 20));
+  netDown = Math.max(0, netDown + (Math.random() * 200 - 100));
+  t++;
+}
+
+const pages = [
+  () => {
+    const l1 = `CPU ${pad(Math.round(cpu) + '%', 4)} ${Math.round(38 + cpu/6)}C`;
+    const l2 = `RAM ${ram.toFixed(1)}/16.0GB`;
+    return [pad(l1,16), pad(l2,16)];
+  },
+  () => {
+    const l1 = `DISK ${Math.round(disk)}% USED`;
+    const l2 = `NET ^${Math.round(netUp)} v${Math.round(netDown)}KB/s`;
+    return [pad(l1,16), pad(l2,16)];
+  },
+  () => {
+    const now = new Date(Date.now());
+    const hh = String(now.getHours()).padStart(2,'0');
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    const ss = String(now.getSeconds()).padStart(2,'0');
+    const up = t;
+    const l1 = `TIME ${hh}:${mm}:${ss}`;
+    const l2 = `UPTIME ${Math.floor(up/60)}m ${up%60}s`;
+    return [pad(l1,16), pad(l2,16)];
+  }
+];
+
+let pageIdx = 0;
+function addLog(l1, l2) {
+  const line = document.createElement('div');
+  line.textContent = `> "${l1.trim()}|${l2.trim()}"`;
+  log.prepend(line);
+  while (log.childNodes.length > 6) log.removeChild(log.lastChild);
+}
+
+function render() {
+  fakeStep();
+  const [l1, l2] = pages[pageIdx]();
+  line1.textContent = l1;
+  line2.textContent = l2;
+  addLog(l1, l2);
+}
+
+function cyclePage() {
+  pageIdx = (pageIdx + 1) % pages.length;
+  dots.forEach((d,i) => d.classList.toggle('active', i === pageIdx));
+}
+
+render();
+cyclePage();
+setInterval(render, 1000);
+setInterval(cyclePage, 3000);
+</script>
+</body>
+</html>
